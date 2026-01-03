@@ -47,3 +47,4 @@ vcpkg/
 *.iml
 .xmake/
 .vscode/
+*.db
