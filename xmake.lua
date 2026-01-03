@@ -2,9 +2,6 @@ set_project("Blox")
 set_version("1.0.0")
 set_languages("cxx14")
 
--- Remove this line:
--- set_toolchains("clang-cl")
-
 add_rules("mode.debug", "mode.release")
 
 add_requires("vcpkg::boost-thread", 
