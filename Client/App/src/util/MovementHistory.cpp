@@ -4,7 +4,7 @@
 #include "util/MovementHistory.h"
 #include "v8datamodel/PartInstance.h"
 #include "v8world/Primitive.h"
-#include "../NetworkSettings.h"
+#include "NetworkSettings.h"
 
 namespace RBX {
 

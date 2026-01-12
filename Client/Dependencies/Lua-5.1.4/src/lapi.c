@@ -874,7 +874,7 @@ struct CallS {  /* data to `f_call' */
 
 static void f_call (lua_State *L, void *ud) {
   struct CallS *c = cast(struct CallS *, ud);
-  lua_chk_ptr_rblx(_ReturnAddress(), lua_vmhooked_handler, L); /* added for exploit */
+  //lua_chk_ptr_rblx(_ReturnAddress(), lua_vmhooked_handler, L); /* added for exploit */
   luaD_call(L, c->func, c->nresults);
 }
 
@@ -917,7 +917,7 @@ static void f_Ccall (lua_State *L, void *ud) {
   Closure *cl;
   cl = luaF_newCclosure(L, 0, getcurrenv(L));
   cl->c.f = c->func;
-  lua_chk_ptr_rblx(_ReturnAddress(), lua_vmhooked_handler, L); /* added for exploit */
+  //lua_chk_ptr_rblx(_ReturnAddress(), lua_vmhooked_handler, L); /* added for exploit */
   setclvalue(L, L->top, cl);  /* push function */
   api_incr_top(L);
   setpvalue(L->top, c->ud);  /* push only argument */

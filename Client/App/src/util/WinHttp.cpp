@@ -12,7 +12,7 @@
 #include "winhttp.h"
 
 #pragma comment (lib , "Winhttp.lib")
-#include "atlutil.h"
+//#include "atlutil.h"
 #include "G3D/format.h"
 #include "util/MD5Hasher.h"
 

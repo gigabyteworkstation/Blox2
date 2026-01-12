@@ -59,7 +59,7 @@ typedef struct GCheader {
 typedef union {
   GCObject *gc;
   void *p;
-#if (defined(_WIN32) || (defined(__APPLE__) && !defined(RBX_PLATFORM_IOS)))&& !defined(RBX_STUDIO_BUILD)
+#if (defined(_WIN32) || (defined(__APPLE__) && !defined(RBX_PLATFORM_IOS)))&& !defined(RBX_STUDIO_BUILD) && false
   LuaSecureDouble n;
 #else
   lua_Number n;

@@ -9,7 +9,6 @@ function add_files_chunked(files_table)
     end
 end
 
-
 target("App")
     set_kind("static")
     set_languages("cxx14", "c99")
@@ -36,13 +35,12 @@ target("App")
             {force = true}
         )
     end
-
-    add_includedirs("$(projectdir)/Client/App", {public = false})
+    
+    add_includedirs("include", {public = true})
     add_includedirs("$(projectdir)/Client/Dependencies", {public = false})
-    add_includedirs("$(projectdir)/Client/App/include", {public = true})
     add_includedirs("$(projectdir)/Client/Dependencies/Lua-5.1.4/include", {public = true})
     add_includedirs("$(projectdir)/Client/Dependencies/lz4/include", {public = true})
-    add_includedirs("$(projectdir)/Client/ClientShared/include", {public = false})
+    add_includedirs("$(projectdir)/Client/ClientShared/include", {public = true})
 
     add_includedirs("$(projectdir)/Client/Rendering/RbxG3D/include", {public = false})
     add_includedirs("$(projectdir)/Client/Rendering/AppDraw/include", {public = false})
@@ -50,7 +48,6 @@ target("App")
     add_includedirs("$(projectdir)/Client/Rendering/GfxCore/include", {public = false})
     add_includedirs("$(projectdir)/Client/Rendering/GfxRender", {public = false})
     add_includedirs("$(projectdir)/Client/Network/include", {public = false})
-    add_includedirs("$(projectdir)/Client/Network", {public = false})
 
     add_packages(
         "vcpkg::boost-thread",
@@ -62,7 +59,6 @@ target("App")
         "vcpkg::boost-date-time",
         "vcpkg::sdl3",  
         "vcpkg::openal-soft", 
-        "vcpkg::glad", 
         "vcpkg::curl",     
         {public = true}
     )
@@ -616,7 +612,7 @@ target("App")
         "../ClientShared/src/DataModelSerialize.cpp",
         "../ClientShared/src/RobloxServicesTools.cpp"
     }
-
+    
     add_files("src/v8datamodel/factoryregistration.cpp", {cxxflags = "/bigobj"})
 
     add_files_chunked(all_files)
@@ -653,5 +649,5 @@ target("App")
             add_files("src/util/Android/FileSystem.cpp", "src/util/Android/MemoryStats.cpp", "src/util/Android/MachineIdUploader.cpp")
         end
     end
-    add_deps("Bullet", "G3D", "Base", "Log")
+    add_deps("Network")
 target_end()

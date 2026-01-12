@@ -542,7 +542,7 @@ void Http::setCookiesForDomain(const std::string& domain, const std::string& coo
 #if defined(_WIN32) && defined(_MSC_VER) && !defined(RBX_PLATFORM_DURANGO)
 	if (!useCurlHttpImpl && Http::defaultApi == WinInet)
 	{
-		setCookiesForDomainWinInet(domain, cookies);
+		//setCookiesForDomainWinInet(domain, cookies);
 	}
 #endif
 }
@@ -728,10 +728,9 @@ void Http::httpGetPost(bool isPost, std::istream& dataStream,
             switch (instanceApi)
             {
             case WinInet:
-                httpGetPostWinInet(isPost, dataStream, contentType, compressData, headers, externalRequest, response);
-                break;
+                //httpGetPostWinInet(isPost, dataStream, contentType, compressData, headers, externalRequest, response);
             case WinHttp:
-                httpGetPostWinHttp(isPost, dataStream, contentType, compressData, headers, externalRequest, response);
+                //httpGetPostWinHttp(isPost, dataStream, contentType, compressData, headers, externalRequest, response);
                 break;
             default:
                 RBXASSERT(false);

@@ -1433,35 +1433,12 @@ void ScriptContext::executeInNewThread(RBX::Security::Identities identity, const
     unsigned int modkey)
 {
 	
-#if defined(_WIN32) && !defined(RBX_STUDIO_BUILD)
-    //VMProtectBeginMutation("3");
-	// check xxhash integrity
-	static const char* kXHIntData = STRING_BY_ID(ExecScriptNewThread);
-	static const unsigned int kIntermediateGolden = 976374109;
-	static const unsigned int kGolden = 0xCDF961F8;
-	// Note: keep usage of xxhash api here in line with ProgramMemoryChecker useage
-	// Specifically, make sure all reachabile lines in xxhash code are exercised here.
-	void* hashState = XXH32_init(42);
-	// need to exercise all branches in feed
-	XXH32_feed(hashState, kXHIntData, 15); // update + remnant < 16 also size % 4 !=0
-	//FASTLOG1(FLog::US14116, "ScriptInt = %u", XXH32_getIntermediateResult(hashState));
-	DataModel::get(this)->addHackFlag((XXH32_getIntermediateResult(hashState) != kIntermediateGolden) *
-		HATE_XXHASH_BROKEN);
-	XXH32_feed(hashState, kXHIntData + 15, strlen(kXHIntData + 15)); // prevStreamed != 0
-	// need to assert that total length % 16 != 0 (that is the last branch in XXH32_feed)
-	//RBXASSERT_SLOW(strlen(kXHIntData) % 16 != 0);
-	DataModel::get(this)->addHackFlag((XXH32_result(hashState) != kGolden) *
-		HATE_XXHASH_BROKEN); 
-#endif
 
 	WeakThreadRef thread;
 	lua_State* owner;
 
     const bool isCmdLine = (identity==RBX::Security::CmdLine_);
     const bool clSandboxEmpty = (commandLineSandbox.empty());
-#if defined(_WIN32) && !defined(RBX_STUDIO_BUILD)
-    //VMProtectEnd();
-#endif
 
 	if (isCmdLine)
 	{
@@ -1515,8 +1492,8 @@ void ScriptContext::executeInNewThread(RBX::Security::Identities identity, const
 		{
 			std::string err = safe_lua_tostring(safeThread, -1);
 			lua_pop(safeThread, 1);		// pop the message
-
-			//StandardOut::singleton()->printf(MESSAGE_ERROR, err.c_str());
+            printf("The script failed to run\n");
+			StandardOut::singleton()->printf(MESSAGE_ERROR, err.c_str());
 			throw std::runtime_error(err);
 		}
 
@@ -1525,15 +1502,6 @@ void ScriptContext::executeInNewThread(RBX::Security::Identities identity, const
 
 		// Check for somebody using CheatEngine to inject a direct call.
 		// They probably haven't used a scoped_write_request
-#if !defined(RBX_STUDIO_BUILD)
-        //VMProtectBeginMutation("4");
-		if (DataModel* dataModel = DataModel::get(this))
-		{
-			if (!dataModel->currentThreadHasWriteLock())
-				dataModel->addHackFlag(HATE_ILLEGAL_SCRIPTS);
-		}
-        //VMProtectEnd();
-#endif
 
 		resume(safeThread, pushArguments, readImmediateResults);
 	}

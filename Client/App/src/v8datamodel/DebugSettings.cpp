@@ -139,24 +139,24 @@ static Reflection::PropDescriptor<DebugSettings, int> prop_PrivateWorkingSetByte
 static Reflection::PropDescriptor<DebugSettings, int> prop_VirtualBytes("VirtualBytes", "Performance", &DebugSettings::GetVirtualBytes, NULL);
 static Reflection::PropDescriptor<DebugSettings, int> prop_PageFileBytes("PageFileBytes", "Performance", &DebugSettings::GetPageFileBytes, NULL);
 static Reflection::PropDescriptor<DebugSettings, int> prop_PageFaultsPerSecond("PageFaultsPerSecond", "Performance", &DebugSettings::GetPageFaultsPerSecond, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_InstanceCount("InstanceCount", "Performance", &DebugSettings::instanceCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_PlayerCount("PlayerCount", "Performance", &DebugSettings::getPlayerCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_DataModelCount("DataModel", "Performance", &DebugSettings::getDataModelCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_JobCount("JobCount", "Performance", &DebugSettings::jobCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_CdnSuccesses("CdnSuccessCount", "Performance", &DebugSettings::getCdnSuccessCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_CdnFailures("CdnFailureCount", "Performance", &DebugSettings::getCdnFailureCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_AltCdnSuccesses("AltCdnSuccessCount", "Performance", &DebugSettings::getAlternateCdnSuccessCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_AltCdnFailures("AltCdnFailureCount", "Performance", &DebugSettings::getAlternateCdnFailureCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_InstanceCount("InstanceCount", "Performance", &DebugSettings::instanceCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_PlayerCount("PlayerCount", "Performance", &DebugSettings::getPlayerCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_DataModelCount("DataModel", "Performance", &DebugSettings::getDataModelCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_JobCount("JobCount", "Performance", &DebugSettings::jobCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_CdnSuccesses("CdnSuccessCount", "Performance", &DebugSettings::getCdnSuccessCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_CdnFailures("CdnFailureCount", "Performance", &DebugSettings::getCdnFailureCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_AltCdnSuccesses("AltCdnSuccessCount", "Performance", &DebugSettings::getAlternateCdnSuccessCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_AltCdnFailures("AltCdnFailureCount", "Performance", &DebugSettings::getAlternateCdnFailureCount, NULL);
 static Reflection::PropDescriptor<DebugSettings, int> prop_blockMeshMapSize("BlockMeshSize", "Performance", &DebugSettings::getBlockMeshMapCount, NULL);
 static Reflection::PropDescriptor<DebugSettings, double> prop_LastCdnFailureTimeSpan("LastCdnFailureTimeSpan", "Performance", &DebugSettings::getLastCdnFailureTimeSpan, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_robloxSuccesses("RobloxSuccessCount", "Performance", &DebugSettings::getRobloxSuccessCount, NULL);
-static Reflection::PropDescriptor<DebugSettings, long> prop_robloxFailures("RobloxFailureCount", "Performance", &DebugSettings::getRobloxFalureCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_robloxSuccesses("RobloxSuccessCount", "Performance", &DebugSettings::getRobloxSuccessCount, NULL);
+static Reflection::PropDescriptor<DebugSettings, int> prop_robloxFailures("RobloxFailureCount", "Performance", &DebugSettings::getRobloxFalureCount, NULL);
 static Reflection::PropDescriptor<DebugSettings, double> prop_robloxResponce("RobloxRespoceTime", "Performance", &DebugSettings::getRobloxResponce, NULL);
 static Reflection::PropDescriptor<DebugSettings, double> prop_cdnReponce("CdnResponceTime", "Performance", &DebugSettings::getCdnRespoce, NULL);
 static Reflection::BoundFuncDesc<DebugSettings, shared_ptr<const Reflection::Tuple>()> prop_ResetCdnFailures(&DebugSettings::resetCdnFailureCounts, "ResetCdnFailureCounts", Security::LocalUser);
 
 // TODO: The setters here no longer do anying, get rid of these TaskSchedulerSettings!
-static Reflection::PropDescriptor<TaskSchedulerSettings, unsigned int> prop_ThreadPoolSize("ThreadPoolSize", "Diagnostics", &TaskSchedulerSettings::threadPoolSize, NULL);
+static Reflection::PropDescriptor<TaskSchedulerSettings,  int> prop_ThreadPoolSize("ThreadPoolSize", "Diagnostics", &TaskSchedulerSettings::threadPoolSize, NULL);
 static Reflection::PropDescriptor<TaskSchedulerSettings, double> prop_threadAffinity("ThreadAffinity" , "Diagnostics", &TaskSchedulerSettings::threadAffinity, NULL);
 static Reflection::PropDescriptor<TaskSchedulerSettings, double> prop_numSleepingJobs("NumSleepingJobs" , "Diagnostics", &TaskSchedulerSettings::numSleepingJobs, NULL);
 static Reflection::PropDescriptor<TaskSchedulerSettings, double> prop_numWaitingJobs("NumWaitingJobs" , "Diagnostics", &TaskSchedulerSettings::numWaitingJobs, NULL);
@@ -328,37 +328,37 @@ void TaskSchedulerSettings::setConcurrencyModel(DataModelArbiter::ConcurrencyMod
 {
 }
 
-long DebugSettings::getDataModelCount() const
+int DebugSettings::getDataModelCount() const
 {
-	return Diagnostics::Countable<DataModel>::getCount();
+	return static_cast<int>(Diagnostics::Countable<DataModel>::getCount());
 }
 
-long DebugSettings::getPlayerCount() const
+int DebugSettings::getPlayerCount() const
 {
-	return Diagnostics::Countable<Network::Player>::getCount();
+	return static_cast<int>(Diagnostics::Countable<Network::Player>::getCount());
 }
 
-long DebugSettings::getCdnSuccessCount() const
+int DebugSettings::getCdnSuccessCount() const
 {
 	return Http::cdnSuccessCount;
 }
-long DebugSettings::getCdnFailureCount() const
+int DebugSettings::getCdnFailureCount() const
 {
 	return Http::cdnFailureCount;
 }
-long DebugSettings::getAlternateCdnSuccessCount() const
+int DebugSettings::getAlternateCdnSuccessCount() const
 {
 	return Http::alternateCdnSuccessCount;
 }
-long DebugSettings::getAlternateCdnFailureCount() const
+int DebugSettings::getAlternateCdnFailureCount() const
 {
 	return Http::alternateCdnFailureCount;
 }
-long DebugSettings::getRobloxSuccessCount() const
+int DebugSettings::getRobloxSuccessCount() const
 {
 	return Http::robloxSuccessCount;
 }
-long DebugSettings::getRobloxFalureCount() const
+int DebugSettings::getRobloxFalureCount() const
 {
 	return Http::robloxFailureCount;
 }

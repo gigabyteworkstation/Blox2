@@ -53,50 +53,46 @@ namespace RBX {
 #pragma warning(push)
 #pragma warning(disable:6312)
 #pragma warning(disable:6322)
-	typedef struct tagTHREADNAME_INFO
-	{
-		DWORD   dwType;     // must be 0x1000
-		LPCSTR  szName;     // name
-		DWORD   dwThreadID; // thread ID (-1 = caller)
-		DWORD   dwFlags;    // reserved, must be zero
-	} THREADNAME_INFO;
-	void SetThreadName(DWORD dwThreadID, LPCSTR szThreadName)
-	{
-		if (!nameThreads)
-			return;
 
-		// Only raise exception if debugger is present (avoids crash)
-		if (IsDebuggerPresent())
-		{
-			THREADNAME_INFO info;
-			info.dwType     = 0x1000;
-			info.szName     = szThreadName;
-			info.dwThreadID = dwThreadID;
-			info.dwFlags    = 0;
+static void SetThreadNameWin32(const char* name)
+{
+    if (!nameThreads || !name)
+        return;
 
-			RaiseException(
-				0x406D1388,
-				0,
-				sizeof(info) / sizeof(ULONG_PTR),
-				reinterpret_cast<ULONG_PTR*>(&info)
-			);
-		}
-	}
+    static auto pSetThreadDescription =
+        reinterpret_cast<HRESULT(WINAPI*)(HANDLE, PCWSTR)>(
+            GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetThreadDescription")
+        );
+
+    if (pSetThreadDescription)
+    {
+        int wlen = MultiByteToWideChar(CP_UTF8, 0, name, -1, nullptr, 0);
+        if (wlen > 0)
+        {
+            std::wstring wname(wlen, L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, name, -1, &wname[0], wlen);
+            pSetThreadDescription(GetCurrentThread(), wname.c_str());
+        }
+    }
+}
+
 #pragma warning(pop)
 #endif
 
 	void set_thread_name(const char* name)
-	{
-		RBX::boost_detail::threadName().reset(new std::string(name));
+{
+    RBX::boost_detail::threadName().reset(new std::string(name));
+
 #ifdef _WIN32
-		RBX::SetThreadName(GetCurrentThreadId(), name);
+    SetThreadNameWin32(name);
 #else
 #if MAC_OS_X_VERSION_MIN_REQUIRED > MAC_OS_X_VERSION_10_5
-		if (nameThreads)
-			::pthread_setname_np(name);
+    if (nameThreads)
+        ::pthread_setname_np(name);
 #endif
 #endif
-	}
+}
+
 
 	const char* get_thread_name()
 	{

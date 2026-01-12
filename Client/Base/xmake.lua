@@ -66,8 +66,5 @@ target("Base")
             "src/rbx/Win/SystemUtil.cpp",
             "src/util/RegistryUtil.cpp"
         )
-        
-        -- Add PDH library for ProcessPerfCounter
-        add_syslinks("pdh")
     end 
 target_end()

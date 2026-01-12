@@ -1,12 +1,17 @@
-#include "../CookiesEngine.h"
-#include "../format_string.h"
-#include <vector>
-#include "AtlBase.h"
-#include "AtlSync.h"
+#include "CookiesEngine.h"
+#include "format_string.h"
+
+#ifdef _WIN32 
+#include <Windows.h>
+#include <winreg.h>
+#endif
+
+#include <boost/interprocess/sync/named_mutex.hpp>
+#include <boost/interprocess/sync/scoped_lock.hpp>
 
 const TCHAR rbxRegPath[] = _T("Software\\ROBLOX Corporation\\Roblox");
 const TCHAR rbxRegName[] = _T("CPath");
-const TCHAR CookieFileMutext[] = _T("RobloxCookieEngineMutex");
+const char CookieFileMutexName[] = "RobloxCookieEngineMutex";
 
 namespace
 {
@@ -50,42 +55,77 @@ bool CookiesEngine::reportValue(CookiesEngine &engine, std::string key, std::str
 
 std::wstring CookiesEngine::getCookiesFilePath()
 {
-	CRegKey pathKey;
-	TCHAR path[MAX_PATH];
-	path[0] = 0;
-    
-	pathKey.Open(HKEY_CURRENT_USER, rbxRegPath);
-	if (pathKey.m_hKey != NULL)
-	{
-        
-		ULONG size = MAX_PATH;
-		pathKey.QueryStringValue(rbxRegName, path, &size);
-        
-		pathKey.Close();
-	}
+    HKEY hKey = nullptr;
+    TCHAR path[MAX_PATH] = { 0 };
+    DWORD size = sizeof(path);
+
+    if (RegOpenKeyEx(
+        HKEY_CURRENT_USER,
+        rbxRegPath,
+        0,
+        KEY_READ,
+        &hKey
+    ) == ERROR_SUCCESS)
+    {
+        RegQueryValueEx(
+            hKey,
+            rbxRegName,
+            nullptr,
+            nullptr,
+            reinterpret_cast<LPBYTE>(path),
+            &size
+        );
+        RegCloseHandle(hKey);
+    }
+
 #ifdef UNICODE
-	return path;
+    return path;
 #else
-	return convert_s2w(path);
+    return convert_s2w(path);
 #endif
 }
+
 
 void CookiesEngine::setCookiesFilePath(std::wstring &path)
 {
-	CRegKey pathKey;
-	pathKey.Create(HKEY_CURRENT_USER, rbxRegPath);
-	if (pathKey.m_hKey != NULL)
-	{
-#ifdef UNICODE
-		pathKey.SetStringValue(rbxRegName, path.c_str());
-#else
-		pathKey.SetStringValue(rbxRegName, convert_w2s(path).c_str());
-#endif
-        
-		pathKey.Close();
-	}
-}
+    HKEY hKey = nullptr;
+    DWORD disposition;
 
+    if (RegCreateKeyEx(
+        HKEY_CURRENT_USER,
+        rbxRegPath,
+        0,
+        nullptr,
+        0,
+        KEY_WRITE,
+        nullptr,
+        &hKey,
+        &disposition
+    ) == ERROR_SUCCESS)
+    {
+#ifdef UNICODE
+        RegSetValueEx(
+            hKey,
+            rbxRegName,
+            0,
+            REG_SZ,
+            reinterpret_cast<const BYTE*>(path.c_str()),
+            static_cast<DWORD>((path.size() + 1) * sizeof(wchar_t))
+        );
+#else
+        std::string s = convert_w2s(path);
+        RegSetValueEx(
+            hKey,
+            rbxRegName,
+            0,
+            REG_SZ,
+            reinterpret_cast<const BYTE*>(s.c_str()),
+            static_cast<DWORD>(s.size() + 1)
+        );
+#endif
+        RegCloseHandle(hKey);
+    }
+}
 
 #pragma warning(disable:4996)
 
@@ -169,25 +209,32 @@ int CookiesEngine::SetValue(std::string key, std::string value)
 		return -1;
 	}
     
-	CMutex m(NULL, FALSE, CookieFileMutext);
-	CMutexLock lock(m);
-    
-	std::fstream f(fileName.c_str());
+	try
+	{
+		boost::interprocess::named_mutex mutex(boost::interprocess::open_or_create, CookieFileMutexName);
+		boost::interprocess::scoped_lock<boost::interprocess::named_mutex> lock(mutex);
+		
+		std::fstream f(fileName.c_str());
 
-	if (!f.is_open())
+		if (!f.is_open())
+		{
+			return -1;
+		}
+		
+		values.clear();
+		ParseFileContent(f);
+		
+		values[key] = value;
+		FlushContent(f);
+		
+		f.close();
+		
+		return 0;
+	}
+	catch (boost::interprocess::interprocess_exception &ex)
 	{
 		return -1;
 	}
-    
-	values.clear();
-	ParseFileContent(f);
-    
-	values[key] = value;
-	FlushContent(f);
-    
-	f.close();
-    
-	return 0;
 }
 
 std::string CookiesEngine::GetValue(std::string key, int *errorCode, bool *exists)
@@ -207,43 +254,55 @@ std::string CookiesEngine::GetValue(std::string key, int *errorCode, bool *exist
 		return std::string("");
 	}
     
-	CMutex m(NULL, FALSE, CookieFileMutext);
-	DWORD result = ::WaitForSingleObject(m, 1);
-	if (result == WAIT_TIMEOUT)
-	{
-		return std::string("");
-	}
-	//WARNING, you can not return after this point without releasing mutex!
-	//be careful with exceptions as well! ATL has no LockWrapper with TryLock in it
-	
-	std::fstream f(fileName.c_str());
-
 	std::string valueResult;
-    
-	if (!f.is_open())
+	
+	try
+	{
+		boost::interprocess::named_mutex mutex(boost::interprocess::open_or_create, CookieFileMutexName);
+		
+		boost::posix_time::ptime timeout = boost::posix_time::microsec_clock::universal_time() + 
+		                                     boost::posix_time::milliseconds(1);
+		
+		if (!mutex.timed_lock(timeout))
+		{
+			return std::string("");
+		}
+		
+		struct MutexUnlocker {
+			boost::interprocess::named_mutex& m;
+			MutexUnlocker(boost::interprocess::named_mutex& mutex) : m(mutex) {}
+			~MutexUnlocker() { m.unlock(); }
+		} unlocker(mutex);
+		
+		std::fstream f(fileName.c_str());
+
+		if (!f.is_open())
+		{
+			*errorCode = -1;
+		}
+		else
+		{
+			values.clear();
+			ParseFileContent(f);
+			
+			std::map<std::string, std::string>::iterator i;
+			for (i = values.begin(); i != values.end(); i++)
+			{
+				if ((*i).first == key)
+				{
+					*exists = true;
+					valueResult = (*i).second;
+					break;
+				}
+			}
+			
+			f.close();
+		}
+	}
+	catch (boost::interprocess::interprocess_exception &ex)
 	{
 		*errorCode = -1;
 	}
-	else
-	{
-		values.clear();
-		ParseFileContent(f);
-        
-		std::map<std::string, std::string>::iterator i;
-		for (i = values.begin(); i != values.end(); i++)
-		{
-			if ((*i).first == key)
-			{
-				*exists = true;
-				valueResult = (*i).second;
-				break;
-			}
-		}
-        
-		f.close();
-	}
-    
-	m.Release();
 
 	return valueResult;
 }
@@ -261,32 +320,39 @@ int CookiesEngine::DeleteValue(std::string key)
 		return -1;
 	}
     
-	CMutex m(NULL, FALSE, CookieFileMutext);
-	CMutexLock lock(m);
-    
-	std::fstream f(fileName.c_str());
+	try
+	{
+		boost::interprocess::named_mutex mutex(boost::interprocess::open_or_create, CookieFileMutexName);
+		boost::interprocess::scoped_lock<boost::interprocess::named_mutex> lock(mutex);
+		
+		std::fstream f(fileName.c_str());
 
-	if (!f.is_open())
+		if (!f.is_open())
+		{
+			return -1;
+		}
+		
+		values.clear();
+		ParseFileContent(f);
+		
+		std::map<std::string, std::string>::iterator i;
+		for (i = values.begin(); i != values.end(); i++)
+		{
+			if ((*i).first == key)
+			{
+				values.erase(i);
+				FlushContent(f);
+				break;
+			}
+		}
+		
+		f.close();
+		return 0;
+	}
+	catch (boost::interprocess::interprocess_exception &ex)
 	{
 		return -1;
 	}
-    
-	values.clear();
-	ParseFileContent(f);
-    
-	std::map<std::string, std::string>::iterator i;
-	for (i = values.begin(); i != values.end(); i++)
-	{
-		if ((*i).first == key)
-		{
-			values.erase(i);
-			FlushContent(f);
-			break;
-		}
-	}
-    
-	f.close();
-	return 0;
 }
 
 #pragma warning(default:4996)

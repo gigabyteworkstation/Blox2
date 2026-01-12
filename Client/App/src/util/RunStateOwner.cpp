@@ -156,7 +156,7 @@ public:
 			return TaskScheduler::Done;
 
 		FASTLOG1(FLog::DataModelJobs, "Physics Job start, data model: %p", d.get());
-		DataModel::scoped_write_request request(d.get());
+//		DataModel::scoped_write_request request(d.get());
 		// Step physics, replication and scripts (step, heartbeat, onStep)
 //		double step = stats.timespanSinceLastStep.seconds();
 		

@@ -103,17 +103,17 @@ namespace RBX {
 		int GetVirtualBytes() const;
 		int GetPageFileBytes() const;
 		int GetPageFaultsPerSecond() const;
-		long instanceCount() const { return Diagnostics::Countable<Instance>::getCount(); }
-		long getPlayerCount() const;
-		long getDataModelCount() const;
-		long jobCount() const { return Diagnostics::Countable<TaskScheduler::Job>::getCount(); }
-		long getCdnSuccessCount() const;
-		long getCdnFailureCount() const;
-		long getAlternateCdnSuccessCount() const;
-		long getAlternateCdnFailureCount() const;
+		int instanceCount() const { return Diagnostics::Countable<Instance>::getCount(); }
+		int getPlayerCount() const;
+		int getDataModelCount() const;
+		int jobCount() const { return Diagnostics::Countable<TaskScheduler::Job>::getCount(); }
+		int getCdnSuccessCount() const;
+		int getCdnFailureCount() const;
+		int getAlternateCdnSuccessCount() const;
+		int getAlternateCdnFailureCount() const;
 		double getLastCdnFailureTimeSpan() const;
-		long getRobloxSuccessCount() const;
-		long getRobloxFalureCount() const;
+		int getRobloxSuccessCount() const;
+		int getRobloxFalureCount() const;
 		double getRobloxResponce() const;
 		double getCdnRespoce() const;
 		shared_ptr<const Reflection::Tuple> resetCdnFailureCounts();
@@ -129,7 +129,7 @@ namespace RBX {
 
 		void addDummyJob(bool exclusive, double fps);
 
-		unsigned int threadPoolSize() const { return TaskScheduler::singleton().threadPoolSize(); }
+		int threadPoolSize() const { return static_cast<int>(TaskScheduler::singleton().threadPoolSize()); }
 		double threadAffinity() const { return TaskScheduler::singleton().threadAffinity(); }
 		double numSleepingJobs() const { return TaskScheduler::singleton().numSleepingJobs(); }
 		double numWaitingJobs() const { return TaskScheduler::singleton().numWaitingJobs(); }

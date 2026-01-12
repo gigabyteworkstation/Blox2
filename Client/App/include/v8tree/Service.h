@@ -79,7 +79,13 @@ namespace RBX
 			shared_ptr<Instance> i = findServiceByClassName(ServiceClass::className());
 			if (!i)
 				return NULL;
-			service = boost::polymorphic_downcast<ServiceClass*>(i.get());
+				
+			service = dynamic_cast<ServiceClass*>(i.get());
+if (!service)
+{
+    return NULL;
+}
+
 			serviceArray[index] = i;
 			return service;
 		}

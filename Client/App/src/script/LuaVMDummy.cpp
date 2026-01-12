@@ -4,12 +4,13 @@
 #include "util/ProtectedString.h"
 
 #define LUAVM_COMPILER
-#include "../Lua-5.1.4/src/lcode.c"
-#include "../Lua-5.1.4/src/lparser.c"
 
-#include "../Lua-5.1.4/src/lauxlib.h"
+#include "../../Dependencies/Lua-5.1.4/src/lcode.c"
+#include "../../Dependencies/Lua-5.1.4/src/lparser.c"
 
-#include "../Lua-5.1.4/src/lopcodes.h"
+#include "../../Dependencies/Lua-5.1.4/include/lauxlib.h"
+
+#include "../../Dependencies/Lua-5.1.4/include/lopcodes.h"
 
 struct LoadS
 {

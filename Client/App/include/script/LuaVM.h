@@ -1,7 +1,7 @@
 #pragma once
 
 #if (defined(_WIN32) || (defined(__APPLE__) && !defined(RBX_PLATFORM_IOS))) && !defined(RBX_STUDIO_BUILD)
-#define RBX_SECURE_DOUBLE
+//#define RBX_SECURE_DOUBLE
 #endif
 
 #if defined(_MSC_VER)

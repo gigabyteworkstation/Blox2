@@ -30,7 +30,7 @@ target("G3D")
         "include/G3D/*.h"
     )
 
-    add_files("ijg/*.c", "png/*.c")
+    add_files("ijg/*.c", "png/*.c", "ijg/jaricom.c")
     
     remove_files(
         "ijg/jidctred.c",

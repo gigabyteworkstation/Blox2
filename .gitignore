@@ -48,3 +48,5 @@ vcpkg/
 .xmake/
 .vscode/
 *.db
+
+**/CMakeLists.txt

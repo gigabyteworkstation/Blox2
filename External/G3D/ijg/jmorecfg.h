@@ -367,3 +367,5 @@ typedef int boolean;
 #endif
 
 #endif /* JPEG_INTERNAL_OPTIONS */
+extern const INT32 jaritab[113];
+

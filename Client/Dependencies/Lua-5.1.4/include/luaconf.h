@@ -954,31 +954,7 @@ inline void luai_userstateyield(lua_State *L, int nresults)
 ** Local configuration. You can use this space to add your redefinitions
 ** without modifying the main part of the file.
 */
-void lua_vmhooked_handler(lua_State* L);
-inline void lua_vmhooked_handler_ex(lua_State* L)
-{
-    RBX::Tokens::apiToken.addFlagFast(RBX::kLuaHooked);
-    RBX::pmcHash.nonce = 0;
-    lua_vmhooked_handler(L);
-}
-
-#if defined(_WIN32) && !defined(RBX_STUDIO_BUILD)
-#ifdef __MINGW32__
-#include <intrin.h>
-#define _ReturnAddress() __builtin_return_address(0)
-#endif
-
-
-#define lua_chk_ptr_rblx(ptr, handler, L) (RBX::isRbxTextAddr(ptr) ? ((void)0) : handler(L))
-#define lua_lock(L) ((void)0)
-#define lua_unlock(L) lua_chk_ptr_rblx(_ReturnAddress(), lua_vmhooked_handler_ex, L)
-#define lua_threadyield(L) ((void)0)
-
-#else
-
 #define lua_chk_ptr_rblx(ptr, handler, L) ((void)0)
-
-#endif
 
 #endif
 
