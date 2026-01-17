@@ -51,13 +51,10 @@ namespace RBX
 
     void View::bindWorkspace() const
     {
-        const shared_ptr<DataModel> dm = getDataModel();
+        shared_ptr<DataModel> dm = getDataModel();
         DataModel::LegacyLock lock(dm, DataModelJob::Write);
-        
-        marshaller->proxySync(mainThread, [this]() {
-            view->bindWorkspace(game->getDataModel());
-            view->buildGui();
-        });
+        view->bindWorkspace(game->getDataModel());
+        view->buildGui();
     }
 
     void View::resetScheduler() const
@@ -104,11 +101,9 @@ namespace RBX
         RBXASSERT(!this->game);
         this->game = game;
 
-        marshaller->proxySync(mainThread, [this]() {
-            bindWorkspace();
-            initializeJobs();
-            resetScheduler();
-        });
+        bindWorkspace();
+        initializeJobs();
+        resetScheduler();
     }
 
     void View::RemoveJobs()

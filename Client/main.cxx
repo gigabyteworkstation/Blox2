@@ -4,6 +4,8 @@
 #include <v8datamodel/GlobalSettings.h>
 #include <v8datamodel/Workspace.h>
 
+#include <Network/Players.h>
+
 #include <util/SoundService.h>
 
 #include <script/ScriptContext.h>
@@ -12,65 +14,36 @@
 #include <rbx/TaskScheduler.h>
 #include <rbx/make_shared.h>
 
-#include <boost/atomic.hpp>
+#include <boost/thread.hpp>
 
-#include "FunctionMarshaller.h"
+#include "SDL3/SDL_video.h"
 #include "View.h"
 
 #include <SDL3/SDL.h>
+#include <iostream>
 
 struct NativeClient {
   shared_ptr<RBX::Game> Game;
   shared_ptr<RBX::View> View;
-  boost::atomic<bool> Running;
+  std::atomic<bool> Active{false};
 };
 
-#define SCRIPT_CODE R"(
+const std::string &EMBEDDED_SCRIPT = R"(
+print("Initializing world...")
 
-print("AAA")
-
-workspace.CurrentCamera = Instance.new("Camera")
-
-local Baseplate = Instance.new("Part", workspace);
-Baseplate.Size = Vector3.new(500, 12, 500);
+local Baseplate = Instance.new("Part", workspace)
+Baseplate.Size = Vector3.new(500, 12, 500)
 Baseplate.Anchored = true
 Baseplate.Name = "Baseplate"
 
-workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(500, 500, 500), Vector3.new(0,0,0))
-
-for i = 1, 15 do
-local brick = Instance.new("Part", workspace);
-brick.Name = "dumbahhbrick"
-brick.Size = Vector3.new(2, 2, 1)
-brick.Color = Color3.new(math.random(), math.random(), math.random())
-brick.CFrame = CFrame.new(i * brick.Size.X, 35, 0)
-brick.Anchored = false;
-brick.Velocity = Vector3.new(math.random()*10, math.random()*10, math.random()*10)
-game:GetService("RunService").Heartbeat:wait()
+spawn(function()
+for i = 1, 100 do 
+wait(1)
+Baseplate.BrickColor = BrickColor.Random();
 end
-)"
+end)
+)";
 
-static NativeClient Client;
-
-void mainLoopRender() {
-  if (Client.View) {
-    Client.View->Execute();
-  }
-}
-
-namespace RBX {
-class LeaveGameVerb : public RBX::Verb {
-public:
-  LeaveGameVerb(RBX::VerbContainer *container);
-  virtual void doIt(RBX::IDataState *dataState);
-};
-LeaveGameVerb::LeaveGameVerb(RBX::VerbContainer *container)
-    : Verb(container, "Exit") {}
-
-void LeaveGameVerb::doIt(RBX::IDataState *dataState) {
-  StandardOut::singleton()->print(MESSAGE_OUTPUT, "We want to leave!");
-}
-} // namespace RBX
 class OutputLoggingFixture {
   rbx::signals::scoped_connection messageConnection;
 
@@ -98,93 +71,177 @@ public:
   }
 };
 
+class ScriptManager {
+public:
+    struct ScriptEntry {
+        std::string name;
+        std::string source;
+        shared_ptr<RBX::Script> instance;
+    };
+
+private:
+    shared_ptr<RBX::DataModel> dataModel;
+    boost::unordered_map<std::string, ScriptEntry> scripts;
+
+public:
+    ScriptManager(shared_ptr<RBX::DataModel> dm)
+        : dataModel(dm) {}
+
+    void load(const std::string& name, const std::string& source) {
+        dataModel->submitTask([=](...) {
+            auto script = RBX::Creatable<RBX::Instance>::create<RBX::Script>();
+            script->setName(name);
+            script->setEmbeddedCode(
+                RBX::ProtectedString::fromTrustedSource(source));
+            script->setParent(dataModel->getWorkspace());
+
+            scripts[name] = {name, source, script};
+        }, RBX::DataModelJob::Write);
+    }
+
+    void reload(const std::string& name, const std::string& newSource) {
+        dataModel->submitTask([=](...) {
+            auto& entry = scripts.at(name);
+
+            if (entry.instance) {
+                entry.instance->destroy();
+            }
+
+            auto script = RBX::Creatable<RBX::Instance>::create<RBX::Script>();
+            script->setName(name);
+            script->setEmbeddedCode(
+                RBX::ProtectedString::fromTrustedSource(newSource));
+            script->setParent(dataModel->getWorkspace());
+
+            entry.source = newSource;
+            entry.instance = script;
+        }, RBX::DataModelJob::Write);
+    }
+};
+
+
+class Application {
+private:
+    SDL_Window* handle; 
+public:
+    Application() : handle(nullptr) {
+        RBX::GlobalAdvancedSettings::singleton()->loadState("");
+        RBX::GlobalBasicSettings::singleton()->loadState("");
+        RBX::ContentProvider::setAssetFolder("./content/");
+        RBX::Game::globalInit(false);
+        RBX::TaskScheduler::singleton().setThreadCount(
+            RBX::TaskSchedulerSettings::singleton().getThreadPoolConfig());
+    }
+    
+    ~Application() = default;
+    
+    void initiate() {
+        handle = SDL_CreateWindow("NativeClient", 1920, 1080, 
+                                   SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    }
+    
+    SDL_Window* retrieveHandle() const {
+        return handle;
+    }
+};
+
+class Bootstrapper {
+private:   
+    shared_ptr<Application> applicationHandle;  
+    std::unique_ptr<NativeClient> client;
+    const std::string& startScriptSource = EMBEDDED_SCRIPT;
+    
+public:
+    Bootstrapper()
+        : client(std::make_unique<NativeClient>()) {}
+
+    void initialize() {
+        applicationHandle = rbx::make_shared<Application>();
+        applicationHandle->initiate();
+        client->View = rbx::make_shared<RBX::View>(applicationHandle->retrieveHandle());
+    }
+
+    void bootstrap() const {
+        client->Game = rbx::make_shared<RBX::SecurePlayerGame>(nullptr, "https://roblox.com", false);
+        const shared_ptr<RBX::DataModel> dataModel = client->Game->getDataModel();
+        const shared_ptr<ScriptManager> scriptManager = boost::make_shared<ScriptManager>(dataModel);
+
+        dataModel->submitTask([=](...) -> void {
+            RBX::Security::Impersonator impersonator(RBX::Security::RobloxGameScript_);
+            scriptManager->load("StartScript", startScriptSource);
+
+            const shared_ptr<RBX::Network::Player> player = 
+                RBX::Instance::fastSharedDynamicCast<RBX::Network::Player>(
+                    dataModel->create<RBX::Network::Players>()->createLocalPlayer(1));
+            player->loadCharacter(true, "");
+
+            dataModel->create<RBX::RunService>()->run();
+            dataModel->gameLoaded();
+        }, RBX::DataModelJob::Write);
+
+        client->View->Start(client->Game);
+    }
+
+    NativeClient& retrieveClient() const {
+        return *client;
+    }
+
+    const Application* retrieveApplication() const {
+        return applicationHandle.get();
+    }
+};
+
 int main(int argc, char *argv[]) {
-  Client.Running = true;
+    SDL_Init(SDL_INIT_VIDEO);
 
-  SDL_Init(SDL_INIT_VIDEO);
+    Bootstrapper bootstrapper;  
+    bootstrapper.initialize();
+    
+    NativeClient& client = bootstrapper.retrieveClient();
+    client.Active = true;
 
-  SDL_Window *Window = SDL_CreateWindow(
-      "NativeClient", 1920, 1080, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    auto applicationHandle = bootstrapper.retrieveApplication();
+    auto windowHandle = applicationHandle->retrieveHandle();
 
-  RBX::GlobalAdvancedSettings::singleton()->loadState("");
-  RBX::GlobalBasicSettings::singleton()->loadState("");
-  RBX::ContentProvider::setAssetFolder("./content/");
+    boost::thread engineThread([&bootstrapper] { 
+        OutputLoggingFixture outputLogger;
+        bootstrapper.bootstrap();
 
-  RBX::Game::globalInit(false);
+        RBX::StandardOut::singleton()->printf(
+            RBX::MESSAGE_INFO, "Engine initialized (thread %lu)",
+            (unsigned long)::GetCurrentThreadId());
+    });
 
-  FLog::SetValue("ScriptContext", "1");
+    engineThread.detach();
 
-  Client.View = rbx::make_shared<RBX::View>(Window);
-
-  std::string scriptSource = SCRIPT_CODE;
-  if (argc == 2) {
-    std::stringstream ss;
-    std::ifstream file(argv[1]);
-
-    ss << file.rdbuf();
-    scriptSource = ss.str();
-  }
-
-  boost::thread MainThread([&] {
-    OutputLoggingFixture OutputLogger;
-
-    Client.Game = rbx::make_shared<RBX::SecurePlayerGame>(
-        nullptr, "https://roblox.com", false);
-    const shared_ptr<RBX::DataModel> dataModel = Client.Game->getDataModel();
-
-    RBX::TaskScheduler::singleton().setThreadCount(
-        RBX::TaskSchedulerSettings::singleton().getThreadPoolConfig());
-
-    {
-      RBX::DataModel::LegacyLock lock(dataModel.get(),
-                                      RBX::DataModelJob::Write);
-
-      RBX::ServiceProvider::create<RBX::Soundscape::SoundService>(
-          dataModel.get());
-
-      RBX::ScriptContext *context =
-          RBX::ServiceProvider::create<RBX::ScriptContext>(dataModel.get());
-      ;
-      RBX::RunService *runService =
-          RBX::ServiceProvider::create<RBX::RunService>(dataModel.get());
-
-      const shared_ptr<RBX::Script> script =
-          RBX::Creatable<RBX::Instance>::create<RBX::Script>();
-      script->setEmbeddedCode(
-          RBX::ProtectedString::fromTrustedSource(scriptSource));
-      script->setName("InputTest");
-      script->setParent(dataModel->getWorkspace());
-      runService->run();
+    while (client.Active) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            switch (event.type) {
+            case SDL_EVENT_QUIT:
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                client.Active = false;
+                break;
+            case SDL_EVENT_WINDOW_RESIZED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                if (client.View) {
+                    client.View->OnResize(event.window.data1, event.window.data2);
+                }
+                break;
+            default:
+                break;
+            }
+        }
+        if (client.View) {
+            client.View->Execute();
+        }
+        SDL_Delay(16);
     }
-
-    Client.View->Start(Client.Game);
-    G3D::System::sleep(15.0f);
-
-    FLog::WriteFastLogDump("Log.txt", 15000);
-
-    RBX::StandardOut::singleton()->printf(
-        RBX::MESSAGE_INFO, "Log entry opened(%lu)", GetCurrentThreadId());
-  });
-
-  MainThread.detach();
-
-  while (Client.Running) {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-      switch (event.type) {
-      case SDL_EVENT_QUIT:
-        Client.Running = false;
-        break;
-      case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        Client.Running = false;
-        break;
-      default:
-        break;
-      }
+    
+    if (client.View) {
+        client.View->Stop();
     }
-    mainLoopRender();
-    G3D::System::sleep(0.01f);
-  }
-
-  return 0;
+    SDL_DestroyWindow(windowHandle);
+    SDL_Quit();
+    return 0;
 }

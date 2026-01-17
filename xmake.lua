@@ -93,6 +93,12 @@ target("blox")
         )
     end
 
+    if is_mode("release") and is_plat("windows") then
+        add_ldflags("/LTCG", {force = true})
+        add_cxxflags("/GL", {force = true})
+    end
+
+
     add_includedirs(
         "Client/ClientBase/include",
         "Client/ClientShared/include",

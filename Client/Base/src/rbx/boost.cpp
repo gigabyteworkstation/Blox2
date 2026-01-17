@@ -50,32 +50,37 @@ namespace RBX {
 	}
 
 #ifdef _WIN32
-#pragma warning(push)
-#pragma warning(disable:6312)
-#pragma warning(disable:6322)
-
-static void SetThreadNameWin32(const char* name)
+typedef struct tagTHREADNAME_INFO
 {
-    if (!nameThreads || !name)
-        return;
+    DWORD dwType;     // must be 0x1000
+    LPCSTR szName;    // pointer to name (in user addr space)
+    DWORD dwThreadID; // thread ID (-1=caller thread)
+    DWORD dwFlags;    // reserved for future use, must be zero
+} THREADNAME_INFO;
 
-    static auto pSetThreadDescription =
-        reinterpret_cast<HRESULT(WINAPI*)(HANDLE, PCWSTR)>(
-            GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetThreadDescription")
-        );
-
-    if (pSetThreadDescription)
+void SetThreadName(DWORD dwThreadID, LPCSTR szThreadName)
+{
+    if (nameThreads)
     {
-        int wlen = MultiByteToWideChar(CP_UTF8, 0, name, -1, nullptr, 0);
-        if (wlen > 0)
+        THREADNAME_INFO info;
+        info.dwType = 0x1000;
+        info.szName = szThreadName;
+        info.dwThreadID = dwThreadID;
+        info.dwFlags = 0;
+
+        __try
         {
-            std::wstring wname(wlen, L'\0');
-            MultiByteToWideChar(CP_UTF8, 0, name, -1, &wname[0], wlen);
-            pSetThreadDescription(GetCurrentThread(), wname.c_str());
+            // Comment this out to allow AQ time to work per Erik - 5/22/07
+            // Search on AQTime, Profiling, VTune, Performance, threadName - to find this
+            // TODO: Put an early check in DllMain to set nameThreads off if you pass in some cmd-line argument
+
+            RaiseException(0x406D1388, 0, sizeof(info) / sizeof(DWORD), (ULONG_PTR*)&info);
+        }
+        __except (EXCEPTION_CONTINUE_EXECUTION)
+        {
         }
     }
 }
-
 #pragma warning(pop)
 #endif
 
@@ -84,7 +89,7 @@ static void SetThreadNameWin32(const char* name)
     RBX::boost_detail::threadName().reset(new std::string(name));
 
 #ifdef _WIN32
-    SetThreadNameWin32(name);
+    RBX::SetThreadName(GetCurrentThreadId(), name);
 #else
 #if MAC_OS_X_VERSION_MIN_REQUIRED > MAC_OS_X_VERSION_10_5
     if (nameThreads)
