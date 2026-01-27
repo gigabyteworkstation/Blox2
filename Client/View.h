@@ -5,6 +5,7 @@
 
 #include "GfxBase/ViewBase.h"
 #include "v8datamodel/DataModel.h"
+#include "UserInput.h"
 
 namespace RBX
 {
@@ -19,6 +20,7 @@ namespace RBX
         shared_ptr<DataModel> getDataModel() const;
         FunctionMarshaller::ThreadHandle mainThread;
         shared_ptr<FunctionMarshaller> marshaller;
+	    scoped_ptr<UserInput> userInput;
 
         ViewBase* GetGfxView() const { return view.get(); }
         void* GetHWnd() const { return context.hWnd; }
@@ -28,6 +30,7 @@ namespace RBX
 
         void resetScheduler() const;
         void initializeJobs();
+	    void initializeInput();
 
         void Start (const shared_ptr<Game>& game);
         void RemoveJobs();

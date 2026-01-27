@@ -426,10 +426,12 @@ void Emitter::draw(RenderQueue& rq)
     }
     
     RBXASSERT((char*)sharedState->vblock <= (char*)sharedState->vbptr  &&  (char*)sharedState->vbptr <= (char*)sharedState->vbend);
-
-    teq->setConstant("throttleFactor", Vector4(kCutoffAlpha * (1-ptf), kAlphaBoost * (1-ptf), 0, blendRatio));
-    teq->setConstant("modulateColor", lerp( modulateColor, modulateColor/emissionRateMul, brightenOnThrottle)  );
-    teq->setConstant("zOffset", Vector4(zOffset,0,0,0));
+    const Vector4& throttleFactor = Vector4(kCutoffAlpha * (1-ptf), kAlphaBoost * (1-ptf), 0, blendRatio);
+    const Vector4& modulateColorEmissive = lerp( modulateColor, modulateColor/emissionRateMul, brightenOnThrottle);
+    const Vector4& zOffsetValue = Vector4(zOffset,0,0,0);
+    teq->setConstant("type_Particle.throttleFactor", &throttleFactor, sizeof(Vector4));
+    teq->setConstant("type_Particle.modulateColor", &modulateColorEmissive, sizeof(Vector4));
+    teq->setConstant("type_Particle.zOffset", &zOffsetValue, sizeof(Vector4));
 
     *batch = GeometryBatch(geom, Geometry::Primitive_Triangles, 6*startIndex/4, 6*visiblePCount, startIndex, startIndex + 4*visiblePCount);
 

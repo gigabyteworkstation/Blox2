@@ -280,7 +280,7 @@ const shared_ptr<Material>& SmoothClusterBase::getSolidMaterial()
 
 		setupTextures(visualEngine, technique);
 
-		technique.setConstant("LayerScale", layerScale);
+		technique.setConstant("type_Smoothcluster.LayerScale", &layerScale, sizeof(Vector4));
 
         solidMaterial->addTechnique(technique);
     }
@@ -291,7 +291,7 @@ const shared_ptr<Material>& SmoothClusterBase::getSolidMaterial()
 
 		setupTextures(visualEngine, technique);
 
-		technique.setConstant("LayerScale", layerScale);
+		technique.setConstant("type_Smoothcluster.LayerScale", &layerScale, sizeof(Vector4));
 
         solidMaterial->addTechnique(technique);
     }
@@ -302,7 +302,7 @@ const shared_ptr<Material>& SmoothClusterBase::getSolidMaterial()
 
 		setupTextures(visualEngine, technique);
 
-		technique.setConstant("LayerScale", layerScale);
+		technique.setConstant("type_Smoothcluster.LayerScale", &layerScale, sizeof(Vector4));
 
         solidMaterial->addTechnique(technique);
     }

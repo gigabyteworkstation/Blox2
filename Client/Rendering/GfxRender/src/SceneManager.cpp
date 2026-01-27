@@ -194,7 +194,7 @@ public:
         if (ShaderProgram* program = ScreenSpaceEffect::renderFullscreenBegin(context, visualEngine, "PassThroughVS", "GlowApplyFS", BlendState::Mode_PremultipliedAlphaBlend, target->getWidth(), target->getHeight()))
         {
             float params[4] = {glowStrength, 0, 0, 0};
-            context->setConstant(program->getConstantHandle("Params1"), &params[0], 1);
+            context->setConstant("type_Screenspace.Params1", &params, sizeof(params));
             context->bindTexture(0, data->quarterBuffers[0].get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
             
             ScreenSpaceEffect::renderFullscreenEnd(context, visualEngine);
@@ -384,8 +384,8 @@ public:
         {
             float params1[4] = {brightness, contrast + 1, grayscaleLevel, 0};
             float params2[4] = {tintColor.r, tintColor.g, tintColor.b, 0};
-            context->setConstant(program->getConstantHandle("Params1"), &params1[0], 1);
-            context->setConstant(program->getConstantHandle("Params2"), &params2[0], 1);
+            context->setConstant("type_Screenspace.Params1", &params1, sizeof(params1));
+            context->setConstant("type_Screenspace.Params2", &params2, sizeof(params2));
             context->bindTexture(0, data->intermediateTex.get(), SamplerState(SamplerState::Filter_Point, SamplerState::Address_Clamp));
 
             ScreenSpaceEffect::renderFullscreenEnd(context, visualEngine);
@@ -1068,7 +1068,7 @@ void SceneManager::resolveGBuffer(DeviceContext* context, Texture* texture)
     {
         context->bindProgram(program.get());
         context->bindTexture(0, texture, SamplerState(SamplerState::Filter_Point, SamplerState::Address_Clamp));
-        context->setConstant(program->getConstantHandle("TextureSize"), textureSize, 1);
+        context->setConstant("type_GBuffer.TextureSize", &textureSize, sizeof(textureSize));
 
         context->draw(getFullscreenTriangle());
     }
@@ -1172,7 +1172,7 @@ void SceneManager::blurShadowMap(DeviceContext *context, ShadowMap *shadowMap)
     if (ShaderProgram* program = ScreenSpaceEffect::renderFullscreenBegin(context, visualEngine, "PassThroughVS", "ShadowBlurFS", BlendState::Mode_None, shadowMapSize, shadowMapSize))
     {
         float params[] = { 1.f / shadowMapSize, 0, 0, 0 };
-        context->setConstant(program->getConstantHandle("Params1"), params, 1);
+        context->setConstant("type_Screenspace.Params1", &params, sizeof(params));
         context->bindTexture(0, shadowMap->shadowMap[0].get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
         context->bindTexture(1, dummyMask.get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
 
@@ -1184,7 +1184,7 @@ void SceneManager::blurShadowMap(DeviceContext *context, ShadowMap *shadowMap)
     if (ShaderProgram* program = ScreenSpaceEffect::renderFullscreenBegin(context, visualEngine, "PassThroughVS", "ShadowBlurFS", BlendState::Mode_None, shadowMapSize, shadowMapSize))
     {
         float params[] = { 0, 1.f / shadowMapSize, 0, 0 };
-        context->setConstant(program->getConstantHandle("Params1"), params, 1);
+        context->setConstant("type_Screenspace.Params1", &params, sizeof(params));
         context->bindTexture(0, shadowMap->shadowMap[1].get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
         context->bindTexture(1, shadowMask.getTexture().get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
 

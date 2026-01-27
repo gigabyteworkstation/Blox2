@@ -13,12 +13,14 @@ add_requires("vcpkg::boost-thread",
              "vcpkg::boost-date-time", 
              "vcpkg::boost-functional",
              "vcpkg::boost-lockfree",
+             "vcpkg::boost-json",
              "vcpkg::sdl3",
              "vcpkg::openal-soft", 
              "vcpkg::curl",
              "vcpkg::zlib",
              "vcpkg::glbinding",
              "vcpkg::fmt",
+             "vcpkg::xxhash",
              {configs = {
                  vcpkg_triplet = is_mode("debug") and "x64-windows" or nil,
                  debug = is_mode("debug")  
@@ -33,6 +35,8 @@ includes("External/G3D")
 includes("External/Raknet")
 includes("External/Bullet")
 includes("External/Freetype")
+includes("External/SDL_shadercross")
+includes("External/mojoshader")
 
 includes("Client/Base")
 includes("Client/Log")
@@ -44,6 +48,7 @@ includes("Client/Rendering/RbxG3D")
 includes("Client/Rendering/GfxBase")
 includes("Client/Rendering/GfxCore")
 includes("Client/Rendering/GfxRender")
+includes("Client/Rendering/ShaderCompilerV2")
 
 target("blox")
     set_kind("binary")
@@ -94,10 +99,10 @@ target("blox")
     end
 
     if is_mode("release") and is_plat("windows") then
-        add_ldflags("/LTCG", {force = true})
+        --add_ldflags("/LTCG", {force = true})
         add_cxxflags("/GL", {force = true})
+        set_optimize("fastest")
     end
-
 
     add_includedirs(
         "Client/ClientBase/include",

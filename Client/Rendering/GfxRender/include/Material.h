@@ -34,8 +34,7 @@ public:
 	void setTexture(unsigned int stage, const TextureRef& texture, const SamplerState& state);
 	const TextureRef& getTexture(unsigned int stage) const;
 
-    void setConstant(int handle, const G3D::Vector4& value);
-    void setConstant(const char* name, const G3D::Vector4& value);
+    void setConstant(const char* name, const void* valuem, size_t size);
 
     void apply(DeviceContext* context) const;
 
@@ -53,8 +52,9 @@ private:
 
     struct Constant
 	{
-        int handle;
-        G3D::Vector4 value;
+        const char* name;
+        const void* value;
+        size_t size;
 	};
 
     unsigned int lodIndex;

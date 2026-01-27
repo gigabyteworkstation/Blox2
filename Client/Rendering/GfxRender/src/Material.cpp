@@ -64,26 +64,27 @@ void Technique::setTexture(unsigned int stage, const TextureRef& texture, const 
 	textures[stage] = tu;
 }
 
-void Technique::setConstant(int handle, const G3D::Vector4& value)
+void Technique::setConstant(const char* name, const void* value, size_t size)
 {
-    if (handle < 0)
+     if (!name || name[0] == '\0')
         return;
 
     for (size_t i = 0; i < constants.size(); ++i)
-        if (constants[i].handle == handle)
+        if (constants[i].name == name)
 		{
             constants[i].value = value;
+            constants[i].size = size;
             return;
 		}
 
-    Constant c = {handle, value};
+    Constant c = {name, value, size};
     constants.push_back(c);
 }
 
-void Technique::setConstant(const char* name, const Vector4& value)
-{
-    setConstant(program->getConstantHandle(name), value);
+/* void Technique::setUboConstant(const char* uboName, const Vector4& value) {
+    
 }
+ */
 
 void Technique::apply(DeviceContext* context) const
 {
@@ -113,7 +114,7 @@ void Technique::apply(DeviceContext* context) const
 	{
         const Constant& c = constants[i];
 
-        context->setConstant(c.handle, &c.value.x, 1);
+        context->setConstant(c.name, c.value, c.size);
 	}
 
     // Verify that we set all samplers that the shader expected

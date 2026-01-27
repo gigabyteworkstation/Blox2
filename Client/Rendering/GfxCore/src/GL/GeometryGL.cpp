@@ -240,7 +240,6 @@ GeometryGL::GeometryGL(Device* device, const shared_ptr<VertexLayout>& layout, c
 
 	if (indexBuffer)
 	{
-        // Cache indexElementSize to reduce cache misses in case we're using VAO
 		indexElementSize = indexBuffer->getElementSize();
 	}
 }
@@ -257,14 +256,12 @@ void GeometryGL::draw(Primitive primitive, unsigned int offset, unsigned int cou
 {
     unsigned int mask = 0;
 
-    // Setup vertex/index buffers
     if (id)
 		glBindVertexArray(id);
 	else
 		mask = bindArrays();
 
-    // Perform draw call
-    if (indexBuffer)
+  if (indexBuffer)
 	{
 		GLenum indexElementType = indexElementSize == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
 
@@ -273,7 +270,6 @@ void GeometryGL::draw(Primitive primitive, unsigned int offset, unsigned int cou
 	else
 		glDrawArrays(gGeometryPrimitiveGL[primitive], offset, count);
 
-    // Unbind buffers to prevent draw call interference
     if (id)
 		glBindVertexArray(0);
 	else
@@ -289,9 +285,12 @@ unsigned int GeometryGL::bindArrays()
 
     for (size_t i = 0; i < elements.size(); ++i)
 	{
+		
 		const VertexLayout::Element& e = elements[i];
 
 		int index = getVertexAttributeGL(e.semantic, e.semanticIndex);
+	
+
         RBXASSERT(index >= 0);
 
 		RBXASSERT(e.stream < vertexBuffers.size());
@@ -311,7 +310,7 @@ unsigned int GeometryGL::bindArrays()
 
             glBindBuffer(GL_ARRAY_BUFFER, vbId);
 		}
-
+		
         glEnableVertexAttribArray(index);
         glVertexAttribPointer(index, formatGl.size, formatGl.type, formatGl.normalized, stride, reinterpret_cast<void*>(offset));
 
@@ -335,7 +334,6 @@ void GeometryGL::unbindArrays(unsigned int mask)
 			glDisableVertexAttribArray(i);
 }
 
-// Instantiate GeometryBufferGL template
 template class GeometryBufferGL<VertexBuffer>;
 template class GeometryBufferGL<IndexBuffer>;
 

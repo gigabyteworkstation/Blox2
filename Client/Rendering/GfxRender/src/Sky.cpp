@@ -225,8 +225,6 @@ void Sky::render(DeviceContext* context, const RenderCamera& camera, bool drawSt
 
     if (program)
     {
-		int colorHandle = program->getConstantHandle("Color");
-        int color2Handle = program->getConstantHandle("Color2");
 
         context->bindProgram(program.get());
 
@@ -249,8 +247,8 @@ void Sky::render(DeviceContext* context, const RenderCamera& camera, bool drawSt
 
 				float colorData[] = {skyColor.r, skyColor.g, skyColor.b, 1};
                 float color2Data[] = {skyColor2.r, skyColor2.g, skyColor2.b, 1 };
-				context->setConstant(colorHandle, colorData, 1);
-                context->setConstant(color2Handle, color2Data, 1);
+				context->setConstant("type_Sky.Color", colorData, sizeof(colorData));
+                context->setConstant("type_Sky.Color2", color2Data, sizeof(color2Data));
 
 				context->setWorldTransforms4x3(transform[0], 1);
 				context->draw(*quad);
@@ -265,8 +263,10 @@ void Sky::render(DeviceContext* context, const RenderCamera& camera, bool drawSt
 
 			Matrix4 sunTransform = getBillboardTransform(camera, camera.getPosition() + sunPosition * kSkySize, kSunSize);
 
-            context->setConstant(colorHandle, &sunColor.r, 1);
-            context->setConstant(color2Handle,&sunColor.r, 1);
+			float colorData[4]  = { sunColor.r, 0.f, 0.f, 1.f };  // fill .r and remaining for alignment
+			context->setConstant("type_Sky.Color", colorData, sizeof(colorData));
+			context->setConstant("type_Sky.Color2", colorData, sizeof(colorData));
+
 
             context->bindTexture(0, sun.getTexture().get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
 
@@ -279,7 +279,8 @@ void Sky::render(DeviceContext* context, const RenderCamera& camera, bool drawSt
 
 			Matrix4 moonTransform = getBillboardTransform(camera, camera.getPosition() + moonPosition * kSkySize, kMoonSize);
 
-            context->setConstant(colorHandle, &moonColor.r, 1);
+			float colorData2[4] = {moonColor.r, 0.f, 0.f, 1.f };
+            context->setConstant("type_Sky.Color", colorData2, sizeof(colorData2));
 
             context->bindTexture(0, moon.getTexture().get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
 
@@ -294,8 +295,8 @@ void Sky::render(DeviceContext* context, const RenderCamera& camera, bool drawSt
             context->setBlendState(BlendState::Mode_AlphaBlend);
 
             float colorData[] = {1, 1, 1, 1};
-            context->setConstant(colorHandle, colorData, 1);
-            context->setConstant(color2Handle, colorData, 1);
+            context->setConstant("type_Sky.Color", colorData, sizeof(colorData));
+            context->setConstant("type_Sky.Color2", colorData, sizeof(colorData));
 
 			context->bindTexture(0, visualEngine->getTextureManager()->getFallbackTexture(TextureManager::Fallback_White).get(), SamplerState::Filter_Linear);
 

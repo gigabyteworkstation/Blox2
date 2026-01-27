@@ -179,7 +179,7 @@ void VertexStreamer::renderInternal(DeviceContext* context, CoordinateSpace coor
     static const float zFighterOffset = FFlag::GUIZFighterGPU ? 0.001f : 0;
     static const Vector4 luminanceSamplingOff = Vector4(0.0f, 0.0f, 0.0f, zFighterOffset);
     static const Vector4 luminanceSamplingOn = Vector4(1.0f, 1.0f, 1.0f, zFighterOffset);
-    int uiParamsHandle = shaderProgram->getConstantHandle("UIParams");
+    //int uiParamsHandle = shaderProgram->getConstantHandle("UIParams");
     BatchTextureType currentTextureType = BatchTextureType_Count; // invalid so it will be set at first iteration
     
     context->setRasterizerState(RasterizerState::Cull_Back);
@@ -211,9 +211,9 @@ void VertexStreamer::renderInternal(DeviceContext* context, CoordinateSpace coor
             if (currentTextureType != currChunk.batchTextureType)
             {
                 if (currChunk.batchTextureType == BatchTextureType_Font)
-                    context->setConstant(uiParamsHandle, &luminanceSamplingOn[0], 1);
-                else
-                    context->setConstant(uiParamsHandle, &luminanceSamplingOff[0], 1);
+                    context->setConstant("type_UIParams", &luminanceSamplingOn, sizeof(Vector4));
+                else 
+                    context->setConstant("type_UIParams", &luminanceSamplingOff, sizeof(Vector4));
 
                 currentTextureType = currChunk.batchTextureType;
             }

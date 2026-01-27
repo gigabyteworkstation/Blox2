@@ -46,7 +46,7 @@ public:
 
     virtual void bindProgram(ShaderProgram* program) = 0;
     virtual void setWorldTransforms4x3(const float* data, size_t matrixCount) = 0;
-    virtual void setConstant(int handle, const float* data, size_t vectorCount) = 0;
+    virtual void setConstant(const std::string& name, const void* data, size_t size) = 0;
 
     virtual void bindTexture(unsigned int stage, Texture* texture, const SamplerState& state) = 0;
 

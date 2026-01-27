@@ -1,6 +1,6 @@
 #include "GfxCore/Device.h"
 
-LOGVARIABLE(Graphics, 0)
+LOGVARIABLE(Graphics, 1)
 LOGVARIABLE(VR, 0)
 FASTFLAGVARIABLE(DebugGraphicsCrashOnLeaks, true)
 

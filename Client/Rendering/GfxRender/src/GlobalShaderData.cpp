@@ -54,7 +54,7 @@ void GlobalShaderData::setCamera(const RenderCamera& camera)
 {
     Matrix3 camMat = camera.getViewMatrix().upper3x3().transpose();
 
-	ViewProjection = camera.getViewProjectionMatrix();
+	ViewProjection = camera.getViewProjectionMatrix().transpose();
     ViewRight = Vector4(camMat.column(0), 0);
     ViewUp = Vector4(camMat.column(1), 0);
     ViewDir = Vector4(camMat.column(2),0);

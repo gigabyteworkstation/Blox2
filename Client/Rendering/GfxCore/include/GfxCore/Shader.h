@@ -37,7 +37,7 @@ class ShaderProgram: public Resource
 public:
     ~ShaderProgram();
 
-    virtual int getConstantHandle(const char* name) const = 0;
+    //virtual int getConstantHandle(const char* name) const = 0;
 
     virtual unsigned int getMaxWorldTransforms() const = 0;
     virtual unsigned int getSamplerMask() const = 0;

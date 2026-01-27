@@ -843,7 +843,8 @@ shared_ptr<Material> MaterialGenerator::createRenderMaterial(unsigned int flags,
         else
         {
             setupLQMaterialTextures(visualEngine, technique, materialName, isWang ? &wangTilesTex : NULL);
-            technique.setConstant( "LqmatFarTilingFactor", getLQMatFarTilingFactor(renderMaterial) );
+            const Vector4& tilingFactor = getLQMatFarTilingFactor(renderMaterial);
+            technique.setConstant( "type_Material.LqmatFarTilingFactor", &tilingFactor, sizeof(Vector4));
         }
 
         material->addTechnique(technique); 

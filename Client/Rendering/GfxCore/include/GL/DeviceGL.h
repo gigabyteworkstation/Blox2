@@ -53,6 +53,8 @@ public:
     void invalidateCachedTexture(Texture* texture);
     void invalidateCachedTextureStage(unsigned int stage);
 
+    GLuint getUBOGlobals() { return uboGlobals; };
+
     virtual void setDefaultAnisotropy(unsigned int value);
 
     virtual void updateGlobalConstants(const void* data, size_t dataSize);
@@ -66,7 +68,7 @@ public:
 
     virtual void bindProgram(ShaderProgram* program);
     virtual void setWorldTransforms4x3(const float* data, size_t matrixCount);
-    virtual void setConstant(int handle, const float* data, size_t vectorCount);
+    virtual void setConstant(const std::string& name, const void* data, size_t size);
 
     virtual void bindTexture(unsigned int stage, Texture* texture, const SamplerState& state);
 
@@ -79,15 +81,23 @@ public:
     virtual void pushDebugMarkerGroup(const char* text);
     virtual void popDebugMarkerGroup();
     virtual void setDebugMarker(const char* text);
-
+    
+    GLuint getNextBindingPoint()
+    {
+        return nextBindingPoint++;
+    }
 private:
     std::vector<char> globalData;
     unsigned int globalDataVersion;
 
     unsigned int defaultAnisotropy;
 
+    GLuint nextBindingPoint = 1;
+    
 	ShaderProgramGL* cachedProgram;
     TextureGL* cachedTextures[16];
+
+    GLuint uboGlobals;
 
     RasterizerState cachedRasterizerState;
 	BlendState cachedBlendState;
@@ -154,7 +164,7 @@ private:
 	scoped_ptr<FramebufferGL> mainFramebuffer;
 
     std::vector<ShaderGlobalConstant> globalConstants;
-
+    
     unsigned int frameTimeQueryId;
     bool frameTimeQueryIssued;
 

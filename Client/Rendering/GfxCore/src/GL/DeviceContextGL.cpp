@@ -107,6 +107,11 @@ void DeviceContextGL::defineGlobalConstants(size_t dataSize)
 	RBXASSERT(globalData.empty());
     RBXASSERT(dataSize > 0);
 
+	glGenBuffers(1, &uboGlobals);
+	glBindBuffer(GL_UNIFORM_BUFFER, uboGlobals);
+	glBufferData(GL_UNIFORM_BUFFER, dataSize, nullptr, GL_DYNAMIC_DRAW);
+	glBindBufferBase(GL_UNIFORM_BUFFER, 0, uboGlobals);
+
 	globalData.resize(dataSize);
 }
 
@@ -119,7 +124,12 @@ void DeviceContextGL::updateGlobalConstants(const void* data, size_t dataSize)
 {
     RBXASSERT(dataSize == globalData.size());
 
-    memcpy(&globalData[0], data, dataSize);
+    memcpy(globalData.data(), data, dataSize);
+
+	glBindBuffer(GL_UNIFORM_BUFFER, uboGlobals);
+	glBufferSubData(GL_UNIFORM_BUFFER, 0, dataSize, data);
+	glBindBufferBase(GL_UNIFORM_BUFFER, 0, uboGlobals);
+	
     globalDataVersion++;
 }
 
@@ -288,9 +298,9 @@ void DeviceContextGL::setWorldTransforms4x3(const float* data, size_t matrixCoun
 	cachedProgram->setWorldTransforms4x3(data, matrixCount);
 }
 
-void DeviceContextGL::setConstant(int handle, const float* data, size_t vectorCount)
+void DeviceContextGL::setConstant(const std::string& name, const void* data, size_t size)
 {
-	cachedProgram->setConstant(handle, data, vectorCount);
+	cachedProgram->setUniform(name.c_str(), data, size);
 }
 
 void DeviceContextGL::bindTexture(unsigned int stage, Texture* texture, const SamplerState& state)

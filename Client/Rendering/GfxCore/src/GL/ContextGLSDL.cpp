@@ -23,6 +23,10 @@ namespace Graphics
         ContextGLSDL(void* handle)
             : window(static_cast<SDL_Window*>(handle)), surfaceWidth(0), surfaceHeight(0)
         {
+
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
             context = SDL_GL_CreateContext(window);
             if (!context)
             {

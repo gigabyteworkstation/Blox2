@@ -184,10 +184,13 @@ void Water::update(DataModel* dataModel, float dt)
 				
 				t.setTexture(0, getNormalMap(frame1), SamplerState::Filter_Linear);
 				t.setTexture(1, getNormalMap(frame2), SamplerState::Filter_Linear);
-				
-				t.setConstant("WaveParams", Vector4(waveFrequency, wavePhase, waveHeight, ratio));
-				t.setConstant("WaterColor", Vector4(Color4(waterColor)));
-				t.setConstant("WaterParams", Vector4((1.f - waterDensity) / waterDepth, waterDensity, 0, 0));
+
+				const Vector4& WaveParams = Vector4(waveFrequency, wavePhase, waveHeight, ratio);
+                const Vector4& WaterColor = Vector4(Color4(waterColor));
+                const Vector4& WaterParams = Vector4((1.f - waterDensity) / waterDepth, waterDensity, 0, 0);
+				t.setConstant("type_Smoothwater.WaveParams", &WaveParams, sizeof(Vector4));
+				t.setConstant("type_Smoothwater.WaterColor", &WaterColor, sizeof(Vector4));
+				t.setConstant("type_Smoothwater.WaterParams", &WaterParams, sizeof(Vector4));
 			}
 		}
 	}
@@ -228,9 +231,12 @@ void Water::update(DataModel* dataModel, float dt)
                 t.setTexture(0, getNormalMap(frame1), SamplerState::Filter_Linear);
                 t.setTexture(1, getNormalMap(frame2), SamplerState::Filter_Linear);
 
-                t.setConstant("waveParams", Vector4(freq, phase, height, 0));
-                t.setConstant("nmAnimLerp", Vector4(ratio, 0, 0, 0));
-                t.setConstant("WaterColor", Vector4(Color4(kWaterColor)));
+                const Vector4& waveParams = Vector4(freq, phase, height, 0);
+                const Vector4& nmAnimLerp = Vector4(ratio, 0, 0, 0);
+                const Vector4& WaterColor = Vector4(Color4(kWaterColor));
+                t.setConstant("type_Water.waveParams", &waveParams, sizeof(Vector4));
+                t.setConstant("type_Water.nmAnimLerp", &nmAnimLerp, sizeof(Vector4));
+                t.setConstant("type_Water.WaterColor", &WaterColor, sizeof(Vector4));
             }
         }
     }

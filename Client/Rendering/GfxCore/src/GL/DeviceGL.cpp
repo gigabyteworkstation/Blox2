@@ -221,6 +221,7 @@ DeviceGL::DeviceGL(void* windowHandle)
 		glGenQueries(1, &frameTimeQueryId);
 		RBXASSERT(frameTimeQueryId);
 	}
+		
 	#ifndef GFX_GLBINDING
     if (FFlag::DebugGraphicsGL && GL_ARB_debug_output)
     {

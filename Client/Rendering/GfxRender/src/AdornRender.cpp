@@ -334,8 +334,8 @@ AdornRender::AdornMaterial::AdornMaterial()
 
 AdornRender::AdornMaterial::AdornMaterial(const shared_ptr<ShaderProgram>& program)
 	: program(program)
-	, colorHandle(program ? program->getConstantHandle("Color") : -1)
-    , pixelInfoHandle(program ? program->getConstantHandle("PixelInfo") : -1)
+//	, colorHandle(program ? program->getConstantHandle("Color") : -1)
+ //  , pixelInfoHandle(program ? program->getConstantHandle("PixelInfo") : -1)
 {
 }
 
@@ -855,24 +855,28 @@ void AdornRender::renderMeshes(DeviceContext* context, const std::vector<AdornMe
             currentColor = mesh.color;
 			
 			context->bindProgram(materials[currentMaterial].program.get());
-			context->setConstant(materials[currentMaterial].colorHandle, &currentColor.r, 1);
+            const Vector4& adornColor = Vector4(currentColor.r, 0.0f, 0.0f, 1.f);
+			//context->setConstant(materials[currentMaterial].colorHandle, &currentColor.r, 1);
+            context->setConstant("type_Adorn.Color", &adornColor, sizeof(Vector4));
 
             stats.passChanges++;
 		}
 		else if (currentColor != mesh.color)
 		{
 			currentColor = mesh.color;
-
-			context->setConstant(materials[currentMaterial].colorHandle, &currentColor.r, 1);
-		}
+            const Vector4& adornColor = Vector4(currentColor.r, 0.0f, 0.0f, 1.f);
+			//context->setConstant(materials[currentMaterial].colorHandle, &currentColor.r, 1);
+            context->setConstant("type_Adorn.Color", &adornColor, sizeof(Vector4));
+    	}
 
         if (mesh.lineThickness > 0)
         {
             Vector2 screenSize = Vector2(visualEngine->getViewWidth(), visualEngine->getViewHeight());
             float pixelScale = tanf(dataModel->getWorkspace()->getCamera()->getFieldOfView() * 0.5f) / screenSize.y;
             Vector4 pixelInfo = Vector4(pixelScale, screenSize.x, screenSize.y / screenSize.x, mesh.lineThickness);
-
-            context->setConstant(materials[currentMaterial].pixelInfoHandle, &pixelInfo.x, 1);
+            const Vector4& adornPixelInfo = Vector4(pixelInfo.x, 0.0f, 0.0f, 1.f);
+            //context->setConstant(materials[currentMaterial].pixelInfoHandle, &pixelInfo.x, 1);
+            context->setConstant("type_Adorn.PixelInfo", &adornPixelInfo, sizeof(Vector4));
         } 
 
 		Matrix4 transform(mesh.cframe);

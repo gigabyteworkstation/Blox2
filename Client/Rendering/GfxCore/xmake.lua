@@ -4,7 +4,7 @@ target("GfxCore")
 
     local use_gl = true
     local use_d3d9 = false 
-    local use_d3d11 = true
+    local use_d3d11 = false
 
     local use_glbinding = true
 
@@ -118,6 +118,7 @@ target("GfxCore")
         end
         add_defines("GFX_BACKEND_GL", {private = true})
     end
+
 
     if is_plat("mingw", "windows") then 
         if use_d3d9 then

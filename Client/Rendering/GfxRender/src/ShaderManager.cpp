@@ -71,7 +71,7 @@ static std::string loadShaderFile(const std::string& folder, const std::string& 
 	std::ifstream file((normalizedFolder + "/" + path).c_str(), std::ios::in | std::ios::binary);
 
     if (!file)
-		throw RBX::runtime_error("Error opening file %s", path.c_str());
+		throw RBX::runtime_error("Error opening file %s", normalizedFolder.c_str());
 
     std::ostringstream data;
 	data << file.rdbuf();

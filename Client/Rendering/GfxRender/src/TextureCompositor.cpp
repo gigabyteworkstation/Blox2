@@ -354,7 +354,7 @@ public:
 				context->bindTexture(0, ld.texture.getTexture().get(), SamplerState(SamplerState::Filter_Linear, SamplerState::Address_Clamp));
 
                 float colorData[] = {ld.desc.color.r, ld.desc.color.g, ld.desc.color.b, (ld.desc.mode == TextureCompositorLayer::Composit_BlitTextureAlphaMagnify4x) ? 4.f : 1.f};
-                context->setConstant(program->getConstantHandle("Color"), colorData, 1);
+                context->setConstant("type_Texcomp.Color", colorData, sizeof(colorData));
 
 				context->draw(**ld.mesh);
 			}
